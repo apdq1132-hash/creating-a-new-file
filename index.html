@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ball Sort - Professional Edition</title>
+    <style>
+        body { 
+            background: radial-gradient(circle, #1a1a3a 0%, #050510 100%); 
+            display: flex; flex-direction: column; align-items: center; 
+            justify-content: flex-start; height: 100vh; margin: 0; 
+            color: white; font-family: 'Segoe UI', Arial, sans-serif; overflow: hidden; 
+        }
+        
+        #start-screen, #difficulty-screen, #resume-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #050510; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; z-index: 1000;
+        }
+        
+        #difficulty-screen, #resume-screen { display: none; }
+
+        .menu-btn {
+            padding: 12px 40px; margin: 10px; font-size: 1.1rem;
+            background: linear-gradient(135deg, #e94560, #a02040);
+            border: none; color: white; border-radius: 25px;
+            cursor: pointer; font-weight: bold; transition: 0.3s;
+            box-shadow: 0 5px 15px rgba(233, 69, 96, 0.4);
+        }
+
+        .header { margin-top: 20px; text-align: center; z-index: 10; display: none; }
+
+        #game-container { 
+            display: flex; flex-wrap: wrap; justify-content: center; 
+            align-content: center; gap: 12px; width: 95%; height: 60vh; margin-top: 40px;
+        }
+
+        .tube { 
+            position: relative; width: 52px; height: 180px; 
+            border: 2px solid rgba(255, 255, 255, 0.2); 
+            border-bottom-left-radius: 25px; border-bottom-right-radius: 25px;
+            display: flex; flex-direction: column-reverse; align-items: center; 
+            padding-bottom: 5px; cursor: pointer;
+            background: rgba(255, 255, 255, 0.05);
+            transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 2; overflow: hidden;
+        }
+
+        .tube.style-neon { border-color: #00fff5; box-shadow: 0 0 10px rgba(0, 255, 245, 0.2); }
+        .tube.style-gold { border-color: #ffcc00; box-shadow: 0 0 10px rgba(255, 204, 0, 0.2); }
+        .tube.style-ruby { border-color: #e94560; box-shadow: 0 0 10px rgba(233, 69, 96, 0.2); }
+
+        .tube.selected { 
+            border-color: #ffffff; 
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.5);
+            transform: translateY(-8px) scale(1.08);
+            overflow: visible; 
+            z-index: 10;
+        }
+
+        .particle {
+            position: absolute; width: 6px; height: 6px; border-radius: 50%;
+            pointer-events: none; z-index: 2000; animation: explode 0.8s ease-out forwards;
+        }
+        @keyframes explode {
+            0% { transform: translate(0, 0) scale(1); opacity: 1; }
+            100% { transform: translate(var(--x), var(--y)) scale(0); opacity: 0; }
+        }
+
+        .water-bg {
+            position: absolute; bottom: 0; left: 0; width: 100%;
+            background: linear-gradient(to top, rgba(0, 200, 255, 0.4), rgba(100, 255, 255, 0.1));
+            transition: height 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 1; pointer-events: none;
+            border-bottom-left-radius: 23px; border-bottom-right-radius: 23px;
+        }
+
+        .water-ripple { animation: splash 0.6s ease-out; }
+        @keyframes splash { 0% { transform: scaleY(1); } 50% { transform: scaleY(1.2); } 100% { transform: scaleY(1); } }
+
+        .ball { 
+            width: 44px; height: 44px; border-radius: 50%; margin: 1px; 
+            z-index: 3; position: relative;
+            box-shadow: inset -5px -5px 10px rgba(0,0,0,0.6), inset 5px 5px 10px rgba(255,255,255,0.3);
+        }
+
+        .ball::before {
+            content: ''; position: absolute; top: 15%; left: 20%;
+            width: 30%; height: 20%; background: rgba(255,255,255,0.4);
+            border-radius: 50%; filter: blur(1px);
+        }
+
+        /* تعريف 20 لوناً بنمط النيون المحترف */
+        .color-1 { background: radial-gradient(circle at 40% 40%, #00ffff, #005555); --p-color: #00ffff; }
+        .color-2 { background: radial-gradient(circle at 40% 40%, #a200ff, #440088); --p-color: #a200ff; }
+        .color-3 { background: radial-gradient(circle at 40% 40%, #ff00ff, #880088); --p-color: #ff00ff; }
+        .color-4 { background: radial-gradient(circle at 40% 40%, #ffcc00, #aa8800); --p-color: #ffcc00; }
+        .color-5 { background: radial-gradient(circle at 40% 40%, #00ff00, #006600); --p-color: #00ff00; }
+        .color-6 { background: radial-gradient(circle at 40% 40%, #ff3300, #881100); --p-color: #ff3300; }
+        .color-7 { background: radial-gradient(circle at 40% 40%, #ffffff, #888888); --p-color: #ffffff; }
+        .color-8 { background: radial-gradient(circle at 40% 40%, #3366ff, #002288); --p-color: #3366ff; }
+        .color-9 { background: radial-gradient(circle at 40% 40%, #ff9900, #884400); --p-color: #ff9900; }
+        .color-10 { background: radial-gradient(circle at 40% 40%, #00ffcc, #007766); --p-color: #00ffcc; }
+        .color-11 { background: radial-gradient(circle at 40% 40%, #ff0066, #880033); --p-color: #ff0066; }
+        .color-12 { background: radial-gradient(circle at 40% 40%, #99ff33, #448800); --p-color: #99ff33; }
+        .color-13 { background: radial-gradient(circle at 40% 40%, #00ccff, #005588); --p-color: #00ccff; }
+        .color-14 { background: radial-gradient(circle at 40% 40%, #cc00ff, #550088); --p-color: #cc00ff; }
+        .color-15 { background: radial-gradient(circle at 40% 40%, #ffff00, #888800); --p-color: #ffff00; }
+        .color-16 { background: radial-gradient(circle at 40% 40%, #66ff99, #008844); --p-color: #66ff99; }
+        .color-17 { background: radial-gradient(circle at 40% 40%, #ff6666, #883333); --p-color: #ff6666; }
+        .color-18 { background: radial-gradient(circle at 40% 40%, #9999ff, #444488); --p-color: #9999ff; }
+        .color-19 { background: radial-gradient(circle at 40% 40%, #ccff00, #668800); --p-color: #ccff00; }
+        .color-20 { background: radial-gradient(circle at 40% 40%, #ffaa88, #885544); --p-color: #ffaa88; }
+
+        #custom-alert {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8); z-index: 2000; align-items: center; justify-content: center;
+        }
+        .alert-box {
+            background: #1a1a3a; padding: 30px; border-radius: 20px; text-align: center;
+            border: 2px solid #e94560; box-shadow: 0 0 20px rgba(233, 69, 96, 0.4);
+        }
+
+        .controls { margin-top: 20px; display: flex; gap: 10px; justify-content: center; }
+        .game-btn { padding: 10px 20px; border: none; color: white; border-radius: 20px; cursor: pointer; font-weight: bold; }
+        #reset-btn { background: #e94560; }
+        #back-btn { background: #4ecca3; }
+    </style>
+</head>
+<body>
+
+    <div id="start-screen">
+        <h1>Ball Sort</h1>
+        <button class="menu-btn" onclick="showDifficulty()">PLAY</button>
+    </div>
+
+    <div id="difficulty-screen">
+        <h2>Select Difficulty</h2>
+        <button class="menu-btn" onclick="checkSavedProgress('easy')">Easy</button>
+        <button class="menu-btn" onclick="checkSavedProgress('medium')">Medium</button>
+        <button class="menu-btn" onclick="checkSavedProgress('hard')">Hard</button>
+    </div>
+
+    <div id="resume-screen">
+        <h2 id="resume-text">Progress Found</h2>
+        <button class="menu-btn" onclick="resumeGame()">Continue</button>
+        <button class="menu-btn" style="background: #444;" onclick="startNewGame()">New Game</button>
+    </div>
+
+    <div class="header" id="game-header">
+        <h2 id="level-title">Level 1</h2>
+        <div class="controls">
+            <button id="back-btn" class="game-btn" onclick="goBack()">Back</button>
+            <button id="reset-btn" class="game-btn" onclick="resetLevel()">Restart</button>
+        </div>
+    </div>
+    
+    <div id="game-container"></div>
+
+    <div id="custom-alert">
+        <div class="alert-box">
+            <h2 id="alert-msg" style="color: #4ecca3;">Level Complete!</h2>
+            <button class="menu-btn" onclick="closeAlert()">Next Level</button>
+        </div>
+    </div>
+
+    <script>
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playSfx(f, type, v = 0.1, duration = 0.3) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
+            o.type = type; o.frequency.setValueAtTime(f, audioCtx.currentTime);
+            g.gain.setValueAtTime(v, audioCtx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+            o.connect(g); g.connect(audioCtx.destination);
+            o.start(); o.stop(audioCtx.currentTime + duration);
+        }
+
+        let currentLevel = 1, selectedTube = null, currentMode = 'easy', isMoving = false, tubes = [];
+        
+        // مصفوفة تحتوي على جميع الألوان الـ 20
+        const allColors = Array.from({length: 20}, (_, i) => i + 1);
+
+        function showDifficulty() {
+            document.getElementById('start-screen').style.display = 'none';
+            document.getElementById('difficulty-screen').style.display = 'flex';
+        }
+
+        function checkSavedProgress(mode) {
+            currentMode = mode;
+            const saved = localStorage.getItem('ballSort_level_' + mode);
+            if (saved && parseInt(saved) > 1) {
+                document.getElementById('difficulty-screen').style.display = 'none';
+                document.getElementById('resume-screen').style.display = 'flex';
+                document.getElementById('resume-text').innerText = `Continue Level ${saved}?`;
+            } else {
+                startGame(mode, 1);
+            }
+        }
+
+        function resumeGame() {
+            const saved = localStorage.getItem('ballSort_level_' + currentMode);
+            document.getElementById('resume-screen').style.display = 'none';
+            startGame(currentMode, parseInt(saved));
+        }
+
+        function startNewGame() {
+            document.getElementById('resume-screen').style.display = 'none';
+            localStorage.setItem('ballSort_level_' + currentMode, 1);
+            startGame(currentMode, 1);
+        }
+
+        function startGame(mode, level) {
+            currentLevel = level;
+            localStorage.setItem('ballSort_level_' + currentMode, currentLevel);
+            document.getElementById('difficulty-screen').style.display = 'none';
+            document.getElementById('game-header').style.display = 'block';
+            tubes = getLevelData(currentLevel);
+            render();
+        }
+
+        function goBack() {
+            document.getElementById('difficulty-screen').style.display = 'flex';
+            document.getElementById('game-header').style.display = 'none';
+            document.getElementById('resume-screen').style.display = 'none';
+        }
+
+        function getLevelData(lvl) {
+            let baseCount = (currentMode === 'easy') ? 3 : (currentMode === 'medium' ? 4 : 5);
+            let numColorsNeeded = Math.min(baseCount + Math.floor(lvl / 5), 8); // أقصى عدد ألوان في المستوى الواحد هو 8 لضمان المساحة
+            
+            // اختيار ألوان عشوائية من الـ 20 المتاحة
+            let selectedPalette = [...allColors].sort(() => Math.random() - 0.5).slice(0, numColorsNeeded);
+            
+            let balls = [];
+            selectedPalette.forEach(colorIdx => {
+                for (let j = 0; j < 4; j++) balls.push(colorIdx);
+            });
+            balls.sort(() => Math.random() - 0.5);
+            
+            let newTubes = [];
+            for (let i = 0; i < numColorsNeeded; i++) newTubes.push(balls.splice(0, 4));
+            
+            let emptyTubes = (lvl > 20) ? 1 : 2;
+            for (let i = 0; i < emptyTubes; i++) newTubes.push([]);
+            
+            return newTubes;
+        }
+
+        function createExplosion(x, y, colorCode) {
+            // جلب اللون الفعلي من الأنماط المحددة
+            const pColors = ["#00ffff", "#a200ff", "#ff00ff", "#ffcc00", "#00ff00", "#ff3300", "#ffffff", "#3366ff", "#ff9900", "#00ffcc", "#ff0066", "#99ff33", "#00ccff", "#cc00ff", "#ffff00", "#66ff99", "#ff6666", "#9999ff", "#ccff00", "#ffaa88"];
+            const color = pColors[colorCode - 1];
+            for (let i = 0; i < 15; i++) {
+                const p = document.createElement('div');
+                p.className = 'particle';
+                p.style.left = x + 'px';
+                p.style.top = y + 'px';
+                p.style.backgroundColor = color;
+                p.style.boxShadow = `0 0 10px ${color}`;
+                const dx = (Math.random() - 0.5) * 150;
+                const dy = (Math.random() - 1) * 150;
+                p.style.setProperty('--x', `${dx}px`);
+                p.style.setProperty('--y', `${dy}px`);
+                document.body.appendChild(p);
+                setTimeout(() => p.remove(), 800);
+            }
+        }
+
+        function render() {
+            document.getElementById('level-title').innerText = currentMode.toUpperCase() + " - LVL " + currentLevel;
+            const container = document.getElementById('game-container');
+            container.innerHTML = '';
+            let tubeStyle = (currentLevel > 20) ? "style-ruby" : (currentLevel > 10 ? "style-gold" : "style-neon");
+
+            tubes.forEach((tube, i) => {
+                let div = document.createElement('div');
+                div.className = 'tube ' + tubeStyle + (selectedTube === i ? ' selected' : '');
+                div.id = 'tube-' + i;
+                div.onclick = () => handleMove(i);
+                let water = document.createElement('div');
+                water.id = 'water-' + i;
+                water.className = 'water-bg';
+                water.style.height = (tube.length * 25) + '%';
+                div.appendChild(water);
+                tube.forEach((color) => {
+                    let b = document.createElement('div');
+                    b.className = `ball color-${color}`;
+                    div.appendChild(b);
+                });
+                container.appendChild(div);
+            });
+            if(!isMoving) checkWin();
+        }
+
+        function handleMove(i) {
+            if (isMoving) return;
+            if (selectedTube === null) {
+                if (tubes[i].length > 0) { selectedTube = i; playSfx(400, 'sine', 0.1); render(); }
+            } else {
+                if (selectedTube === i) { selectedTube = null; render(); }
+                else if (tubes[i].length < 4) animateBall(selectedTube, i);
+                else { selectedTube = null; render(); }
+            }
+        }
+
+        function animateBall(fromIdx, toIdx) {
+            isMoving = true;
+            const fromTube = document.getElementById('tube-' + fromIdx);
+            const ballEl = fromTube.lastElementChild;
+            if (!ballEl) { isMoving = false; return; }
+            const ballColor = tubes[fromIdx].pop();
+            const fromRect = fromTube.getBoundingClientRect();
+            const toRect = document.getElementById('tube-' + toIdx).getBoundingClientRect();
+            const liftDist = (ballEl.getBoundingClientRect().top - fromRect.top) + 85;
+            ballEl.style.zIndex = "1000";
+            ballEl.style.transition = "transform 0.3s ease-out";
+            ballEl.style.transform = `translateY(-${liftDist}px)`;
+            setTimeout(() => {
+                const hDist = toRect.left - fromRect.left + (toRect.width/2 - fromRect.width/2);
+                ballEl.style.transition = "transform 0.3s ease-in-out";
+                ballEl.style.transform = `translate(${hDist}px, -${liftDist}px)`;
+                setTimeout(() => {
+                    tubes[toIdx].push(ballColor);
+                    if(tubes[toIdx].length === 4 && tubes[toIdx].every(v => v === tubes[toIdx][0])) {
+                        createExplosion(toRect.left + toRect.width/2, toRect.top, ballColor);
+                        playSfx(600, 'sine', 0.2, 0.4);
+                    }
+                    selectedTube = null; isMoving = false;
+                    playSfx(150, 'triangle', 0.3, 0.4); 
+                    render();
+                    let w = document.getElementById('water-' + toIdx);
+                    if(w) { w.classList.add('water-ripple'); setTimeout(()=>w.classList.remove('water-ripple'), 600); }
+                }, 300);
+            }, 300);
+        }
+
+        function checkWin() {
+            let win = tubes.every(t => t.length === 0 || (t.length === 4 && t.every(v => v === t[0])));
+            if (win && tubes.some(t => t.length === 4)) {
+                setTimeout(() => { playSfx(800, 'sine', 0.2, 0.5); document.getElementById('custom-alert').style.display = 'flex'; }, 400);
+            }
+        }
+
+        function closeAlert() {
+            document.getElementById('custom-alert').style.display = 'none';
+            currentLevel++;
+            localStorage.setItem('ballSort_level_' + currentMode, currentLevel);
+            tubes = getLevelData(currentLevel);
+            render();
+        }
+
+        function resetLevel() { tubes = getLevelData(currentLevel); render(); }
+    </script>
+</body>
+</html>
